@@ -25,7 +25,8 @@
     "build:win": "npm run build:app && node desktop/prepare.mjs && npm --prefix desktop run dist:win",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
@@ -41,6 +42,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.1.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",

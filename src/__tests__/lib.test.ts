@@ -87,11 +87,9 @@ describe('پیش‌فرض‌ها و ثابت‌ها', () => {
     expect(MAX_OPTIMIZER_ITERATIONS).toBeGreaterThan(100);
   });
 
-  it('رشته‌های فارسی ناوبری پنج زبانه را کامل پوشش می‌دهند', () => {
-    expect(Object.keys(fa.nav)).toEqual(
-      expect.arrayContaining(['dashboard', 'parts', 'map', 'results', 'more']),
-    );
-    for (const key of ['dashboard', 'parts', 'map', 'results', 'more'] as const) {
+  it('رشته‌های فارسی منوی کناری همهٔ صفحه‌ها را کامل پوشش می‌دهند', () => {
+    expect(Object.keys(fa.nav)).toEqual(expect.arrayContaining(['parts', 'map', 'results', 'more']));
+    for (const key of ['parts', 'map', 'results', 'more'] as const) {
       expect(fa.nav[key].length).toBeGreaterThan(1);
     }
   });

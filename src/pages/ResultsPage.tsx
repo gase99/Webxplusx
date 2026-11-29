@@ -1,7 +1,6 @@
 import LayoutPanel from '../components/LayoutPanel';
 import ErrorBoundary from '../components/ErrorBoundary';
 import AlgorithmComparison from '../components/AlgorithmComparison';
-import { fa } from '../i18n/fa';
 import type { PageProps } from './props';
 
 /**
@@ -15,12 +14,6 @@ export default function ResultsPage({ app }: PageProps) {
 
   return (
     <div className="space-y-4">
-      <header className="space-y-1 px-1">
-        <span className="badge">{fa.nav.results}</span>
-        <h2 className="section-title">{fa.results.title}</h2>
-        <p className="text-sm font-semibold leading-7 text-muted">{fa.results.subtitle}</p>
-      </header>
-
       <ErrorBoundary label="نتایج و خروجی‌ها">
         <LayoutPanel
           page="results"
@@ -31,6 +24,7 @@ export default function ResultsPage({ app }: PageProps) {
         />
       </ErrorBoundary>
 
+      <div id="algorithm-comparison" className="scroll-mt-20">
       <ErrorBoundary label="مقایسهٔ الگوریتم‌ها">
         <AlgorithmComparison
           parts={rows}
@@ -45,6 +39,7 @@ export default function ResultsPage({ app }: PageProps) {
           }}
         />
       </ErrorBoundary>
+      </div>
     </div>
   );
 }

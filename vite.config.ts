@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => {
       // این رویداد هرگز صدا زده نمی‌شود و مرورگر بی‌خبر از کاربر،
       // حتی وسط ویرایش پروژه، صفحه را خودش رفرش می‌کرد.
       registerType: 'prompt',
-      includeAssets: ['icons/icon-192.png', 'icons/icon-512.png'],
+      includeAssets: ['logo.svg', 'logo-full.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'],
       manifest: {
         name: 'A-Cut 2Dpro | بهینه‌سازی برش دوبعدی ورق',
         short_name: 'A-Cut 2Dpro',
@@ -37,7 +37,7 @@ export default defineConfig(({ mode }) => {
           'ورود اطلاعات قطعات، بهینه‌سازی چیدمان روی ورق خام، نقشهٔ برش، خروجی DXF و لیبل — قابل نصب و کارآفلاین',
         lang: 'fa',
         dir: 'rtl',
-        theme_color: '#0284c7',
+        theme_color: '#0B2545',
         background_color: '#f0f9ff',
         display: 'standalone',
         orientation: 'any',
@@ -45,6 +45,7 @@ export default defineConfig(({ mode }) => {
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'logo.svg', sizes: 'any', type: 'image/svg+xml' },
           {
             src: 'icons/icon-maskable-192.png',
             sizes: '192x192',

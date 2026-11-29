@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import type { PluginListenerHandle } from '@capacitor/core';
-import BottomNav, { TABS, type AppTab } from './components/BottomNav';
+import Sidebar, { Icon, TABS, type AppTab } from './components/Sidebar';
 import ErrorBoundary from './components/ErrorBoundary';
 import UpdateToast from './components/UpdateToast';
-import DashboardPage from './pages/DashboardPage';
 import PartsPage from './pages/PartsPage';
 import MapPage from './pages/MapPage';
 import ResultsPage from './pages/ResultsPage';
@@ -46,17 +45,18 @@ import { fa } from './i18n/fa';
 /**
  * A-Cut 2Dpro — پوستهٔ برنامه
  * ===========================
- * بازآرایی رابط (نسخهٔ داشبوردی):
- *  - **بدون هیچ نوار بالایی**: سربرگ/هدر قدیمی (نام برنامه، لوگو، پروژه، تم،
- *    نصب، مدیریت پروژه) کاملاً حذف شده است. محتوا با padding ناحیهٔ امن
- *    (safe-area) از زیر نوار وضعیت اندروید شروع می‌شود.
- *  - **پنج صفحهٔ مستقل**: داشبورد، قطعات، نقشه، خروجی‌ها، بیشتر — با نوار
- *    ناوبری پایین (RTL) و حالت فعال.
+ * بازآرایی رابط (نسخهٔ سایدباری، مینیمال):
+ *  - **منوی کناری (Sidebar)**: ناوبری، تنظیمات ورق/تیغه/نوار، الگوریتم،
+ *    پروژه‌ها، دریافت خروجی، تم و راهنما همه در یک ستون کناری (RTL ← سمت راست)
+ *    که در دسکتاپ به نوار آیکونی جمع می‌شود و در موبایل کشویی است.
+ *  - **صفحه‌های کاری بدون تغییر**: جدول ثبت قطعات، نقشهٔ برش و طرح چاپ/خروجی
+ *    همان نسخهٔ قبلی‌اند؛ فقط پوستهٔ اطراف آن‌ها عوض شده است.
+ *  - **صفحه‌ها**: ثبت قطعات، نقشه، خروجی‌ها و «راهنما و تنظیمات پیشرفته».
  *  - **حالت مشترک**: قطعات/تنظیمات/نتیجه/الگوریتم در همین‌جا نگه داشته
  *    می‌شوند، پس جابه‌جایی بین زبانه‌ها چیزی را از دست نمی‌دهد.
  *  - **دکمهٔ بازگشت اندروید** (افزونهٔ رسمی @capacitor/app): هر جابه‌جایی
  *    زبانه یک ورودی در history می‌گذارد؛ دکمهٔ Back طبق تاریخچه عقب می‌رود
- *    و فقط در صفحهٔ داشبورد برنامه را می‌بندد (رفتار استاندارد اپ‌های بومی).
+ *    و فقط در صفحهٔ ثبت قطعات (صفحهٔ اصلی) برنامه را می‌بندد (رفتار استاندارد اپ‌های بومی).
  *  - **Deep link**: آدرس `#/map` (و مشابه آن) در بازکردن/رفرش صفحه کار می‌کند.
  */
 
@@ -64,15 +64,19 @@ const THEME_STORAGE_KEY = STORAGE_KEYS.theme;
 
 /** مسیر هر زبانه در hash برای deep-link و بازگشت با دکمهٔ Back */
 const TAB_HASH: Record<AppTab, string> = {
-  dashboard: '#/dashboard',
   parts: '#/parts',
   map: '#/map',
   results: '#/results',
   more: '#/more',
 };
 
+/** صفحهٔ شروع برنامه (داشبورد قدیمی حذف شده و جدول قطعات نقطهٔ شروع است) */
+const HOME_TAB: AppTab = 'parts';
+
 function tabFromHash(hash: string): AppTab | null {
   const clean = hash.replace(/^#\/?/, '').toLowerCase();
+  // پیوندهای قدیمی داشبورد به صفحهٔ قطعات می‌روند
+  if (clean === 'dashboard') return HOME_TAB;
   const found = (Object.keys(TAB_HASH) as AppTab[]).find((tab) => tab === clean);
   return found ?? null;
 }
@@ -88,6 +92,8 @@ function getInitialTheme(): AppTheme {
 }
 
 const faNumber = new Intl.NumberFormat('fa-IR');
+const faDecimal = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 });
+const faPlain = new Intl.NumberFormat('fa-IR', { useGrouping: false });
 
 export default function App() {
   // فضای کاری اولیه از پیش‌نویس خودکار بازیابی می‌شود (رفرش صفحه کار را از بین نمی‌برد)
@@ -98,9 +104,17 @@ export default function App() {
   );
   const [settings, setSettingsState] = useState<LayoutSettings>(initialWorkspace.settings);
   const [layoutState, setLayoutState] = useState<LayoutState | null>(initialWorkspace.layoutState);
-  const [tab, setTabState] = useState<AppTab>(() => tabFromHash(window.location.hash) ?? 'dashboard');
+  const [tab, setTabState] = useState<AppTab>(() => tabFromHash(window.location.hash) ?? HOME_TAB);
   const [theme, setTheme] = useState<AppTheme>(getInitialTheme);
   const [packing, setPacking] = useState<PackingSettings>(loadPackingSettings);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.sidebarCollapsed) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   // --- مدیریت پروژه‌ها — ذخیره در IndexedDB (Dexie) ---
   const [projects, setProjects] = useState<Project[]>([]);
@@ -188,7 +202,7 @@ export default function App() {
     const onPopState = (event: PopStateEvent) => {
       const fromHash = tabFromHash(window.location.hash);
       const fromState = (event.state as { tab?: AppTab } | null)?.tab;
-      setTabState(fromHash ?? fromState ?? 'dashboard');
+      setTabState(fromHash ?? fromState ?? HOME_TAB);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -197,18 +211,18 @@ export default function App() {
   // دکمهٔ بازگشت سخت‌افزاری اندروید — افزونهٔ رسمی @capacitor/app.
   // (رویداد DOM قدیمی `backbutton` در Capacitor 8 شلیک نمی‌شود؛ هستهٔ Capacitor
   // هیچ مدیریت پیش‌فرضی برای Back ندارد و بدون این افزونه، Back برنامه را می‌بست.)
-  // رفتار: در زبانه‌های غیر از داشبورد همان مسیر history را طی می‌کند و در
-  // داشبورد برنامه بسته می‌شود (رفتار استاندارد اپ‌های بومی).
+  // رفتار: در صفحه‌های داخلی همان مسیر history را طی می‌کند و در صفحهٔ
+  // ثبت قطعات (صفحهٔ اصلی) برنامه بسته می‌شود (رفتار استاندارد اپ‌های بومی).
   useEffect(() => {
     let handle: PluginListenerHandle | undefined;
     let cancelled = false;
     const onAndroidBack = () => {
-      if (tab === 'dashboard') {
+      if (tab === HOME_TAB) {
         void CapacitorApp.exitApp(); // اجازهٔ بستن اپ در صفحهٔ اصلی
         return;
       }
       if (window.history.length > 1) window.history.back();
-      else setTabState('dashboard');
+      else setTabState(HOME_TAB);
     };
     void CapacitorApp.addListener('backButton', onAndroidBack).then((h) => {
       if (cancelled) void h.remove();
@@ -225,7 +239,7 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [tab]);
 
-  // پیام‌ها در صفحهٔ جاری در دسترس باشند (deep link با hash ناشناخته ⇒ داشبورد)
+  // پیام‌ها در صفحهٔ جاری در دسترس باشند (deep link با hash ناشناخته ⇒ صفحهٔ قطعات)
   useEffect(() => {
     if (!tabFromHash(window.location.hash)) {
       try {
@@ -235,6 +249,26 @@ export default function App() {
       }
     }
   }, [tab]);
+
+  /* ---------------- منوی کناری ---------------- */
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.sidebarCollapsed, sidebarCollapsed ? '1' : '0');
+    } catch {
+      // نادیده می‌گیریم
+    }
+  }, [sidebarCollapsed]);
+
+  // کشوی موبایل با Escape بسته شود
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
 
   /* ---------------- تم ---------------- */
 
@@ -574,14 +608,16 @@ export default function App() {
     );
   }
 
-  const badges: Partial<Record<AppTab, string>> = {
-    parts: stats.rowCount > 0 ? faNumber.format(stats.rowCount) : undefined,
-    map: engine.result ? faNumber.format(engine.result.summary.sheetCount) : undefined,
-    results: engine.result && engine.isStale ? '!' : undefined,
+  const activeTab = TABS.find((item) => item.id === tab) ?? TABS[0];
+  const pageTitle: Record<AppTab, { title: string; group: string }> = {
+    parts: { title: fa.parts.title, group: 'فضای کار' },
+    map: { title: fa.map.title, group: 'فضای کار' },
+    results: { title: fa.results.title, group: 'فضای کار' },
+    more: { title: fa.more.title, group: 'تنظیمات' },
   };
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <a href="#main-content" className="skip-link">
         پرش به محتوای اصلی
       </a>
@@ -592,29 +628,69 @@ export default function App() {
         </div>
       )}
 
-      <main id="main-content" className="app-content mx-auto w-full max-w-[1500px] px-3 pb-4 sm:px-6">
-        <ErrorBoundary label={TABS.find((item) => item.id === tab)?.label}>
-          {tab === 'dashboard' && <DashboardPage app={controller} />}
-          {tab === 'parts' && <PartsPage app={controller} />}
-          {tab === 'map' && <MapPage app={controller} />}
-          {tab === 'results' && <ResultsPage app={controller} />}
-          {tab === 'more' && <MorePage app={controller} />}
-        </ErrorBoundary>
+      <Sidebar
+        app={controller}
+        mobileOpen={drawerOpen}
+        onCloseMobile={() => setDrawerOpen(false)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
+      />
+      {drawerOpen && <div className="sidebar-scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" />}
 
-        {dbError && (
-          <p className="mt-3 rounded-xl border-2 border-amber-400/70 bg-amber-500/12 px-3 py-2 text-xs font-bold text-amber-800 dark:text-amber-200">
-            ⚠ {dbError.userMessage}
-          </p>
-        )}
+      <div className="app-main">
+        <div className="app-topbar">
+          <button
+            type="button"
+            className="app-topbar-menu"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="باز کردن منو"
+            aria-expanded={drawerOpen}
+          >
+            <Icon name="menu" />
+          </button>
+          <div className="app-topbar-title">
+            <small>{pageTitle[tab].group}</small>
+            <h1>{pageTitle[tab].title}</h1>
+          </div>
+          <ul className="app-topbar-stats" aria-label="خلاصهٔ پروژه">
+            <li>
+              ردیف <b>{faNumber.format(stats.rowCount)}</b>
+            </li>
+            <li>
+              قطعه <b>{faNumber.format(stats.totalQty)}</b>
+            </li>
+            <li>
+              مساحت <b dir="ltr">{faDecimal.format(stats.totalAreaM2)} m²</b>
+            </li>
+            <li>
+              ورق{' '}
+              <b dir="ltr">
+                {faPlain.format(settings.stockLength)}×{faPlain.format(settings.stockWidth)}
+              </b>
+            </li>
+            {engine.result && (
+              <li className={engine.isStale ? 'is-stale' : ''}>
+                چیدمان <b>{faNumber.format(engine.result.summary.sheetCount)} ورق</b>
+              </li>
+            )}
+          </ul>
+        </div>
 
-        <footer className="mt-4 px-1 text-center text-[11px] font-semibold leading-6 text-muted">
-          <span dir="ltr" className="font-black text-[var(--text)]">A-Cut 2Dpro</span> — {fa.app.designerRole}:{' '}
-          <strong className="text-[var(--text)]">{fa.app.designer}</strong> ·{' '}
-          <span dir="ltr">@Webxplusx</span>
-        </footer>
-      </main>
+        <main id="main-content" className="app-content">
+          <ErrorBoundary label={activeTab.label}>
+            {tab === 'parts' && <PartsPage app={controller} />}
+            {tab === 'map' && <MapPage app={controller} />}
+            {tab === 'results' && <ResultsPage app={controller} />}
+            {tab === 'more' && <MorePage app={controller} />}
+          </ErrorBoundary>
 
-      <BottomNav active={tab} onChange={setTab} badges={badges} />
+          {dbError && (
+            <p className="mt-3 rounded-xl border-2 border-amber-400/70 bg-amber-500/12 px-3 py-2 text-xs font-bold text-amber-800 dark:text-amber-200">
+              ⚠ {dbError.userMessage}
+            </p>
+          )}
+        </main>
+      </div>
 
       {/* اعلان «نسخهٔ جدید برنامه آماده است» (PWA — رویداد onNeedRefresh) */}
       <UpdateToast />

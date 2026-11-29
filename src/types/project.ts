@@ -29,7 +29,7 @@ export const DEFAULT_LAYOUT_SETTINGS: LayoutSettings = {
   bandColor: '#0d9488',
 };
 
-/** رنگ‌های پیشنهادی ورق و نوار (برای انتخاب سریع در داشبورد) */
+/** رنگ‌های پیشنهادی ورق و نوار (برای انتخاب سریع در منوی کناری) */
 export const SHEET_COLOR_PRESETS = ['#f4e7c8', '#e7e5e4', '#dbeafe', '#dcfce7', '#fce7f3'];
 export const BAND_COLOR_PRESETS = ['#0d9488', '#0284c7', '#7c3aed', '#e11d48', '#b45309'];
 

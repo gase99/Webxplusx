@@ -14,8 +14,8 @@ const faNumber = new Intl.NumberFormat('fa-IR');
 const faDecimal = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 });
 
 /**
- * A-Cut 2Dpro — صفحهٔ «بیشتر»
- * ===========================
+ * A-Cut 2Dpro — صفحهٔ «راهنما و تنظیمات پیشرفته»
+ * ===============================================
  * همهٔ موارد ثانویه و پیشرفته که نباید جریان کاری اصلی را شلوغ کنند:
  *  - انتخاب الگوریتم و گزینه‌های پیشرفتهٔ چیدمان (سقف ورق، تکرار، بذر)
  *  - پروژه‌های ذخیره‌شده (بازکردن/ذخیره/حذف)
@@ -47,11 +47,6 @@ export default function MorePage({ app }: PageProps) {
 
   return (
     <div className="space-y-4">
-      <header className="space-y-1 px-1">
-        <span className="badge">{fa.nav.more}</span>
-        <h2 className="section-title">{fa.more.title}</h2>
-        <p className="text-sm font-semibold leading-7 text-muted">{fa.more.subtitle}</p>
-      </header>
 
       {dbError && (
         <div role="alert" className="rounded-xl border-2 border-rose-400/70 bg-rose-500/10 px-4 py-3 text-sm font-bold text-rose-800 dark:text-rose-200">
@@ -259,8 +254,60 @@ function GuideSection() {
             <li>• بهینه‌ساز: جستجوی هوشمند؛ با بذر و تکرار قابل بازتولید.</li>
           </ul>
         </div>
+        <div className="panel-soft p-3 lg:col-span-2">
+          <p className="text-base font-black text-[var(--text)]">⌨️ جریان ورود سریع در جدول قطعات</p>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2">
+            <FlowChip label="نام قطعه" first />
+            <EnterKey />
+            <FlowChip label="طول" />
+            <EnterKey />
+            <FlowChip label="عرض" />
+            <EnterKey />
+            <FlowChip label="تعداد" />
+            <EnterKey />
+            <FlowChip label="ردیف جدید ✓" highlight />
+          </p>
+          <p className="mt-2 text-sm font-semibold leading-7 text-muted">
+            ستون‌های نوار، فارسی و شیار مقدار ۰ (بدون عملیات)، ۱ (یک لبه) یا ۲ (هر دو لبهٔ مقابل)
+            می‌گیرند. جهت‌نمای <Kbd>↑</Kbd> <Kbd>↓</Kbd> بین ردیف‌ها حرکت می‌کند و ارقام فارسی هم
+            پذیرفته می‌شوند.
+          </p>
+        </div>
       </div>
     </section>
+  );
+}
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className="rounded-md border-2 border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 font-sans text-xs font-black text-[var(--text)]">
+      {children}
+    </kbd>
+  );
+}
+
+function EnterKey() {
+  return (
+    <span className="inline-flex items-center gap-1 text-subtle" aria-hidden="true">
+      <Kbd>Enter ↵</Kbd>
+      <span className="text-base leading-none">←</span>
+    </span>
+  );
+}
+
+function FlowChip({ label, highlight = false, first = false }: { label: string; highlight?: boolean; first?: boolean }) {
+  return (
+    <span
+      className={`rounded-lg border-2 px-2.5 py-1 text-sm font-black ${
+        highlight
+          ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+          : first
+            ? 'border-sky-500/60 bg-sky-500/15 text-sky-800 dark:text-sky-200'
+            : 'border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]'
+      }`}
+    >
+      {label}
+    </span>
   );
 }
 

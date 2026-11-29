@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 360">
+<rect width="1100" height="360" fill="#FFFFFF"/>
+<g transform="translate(30 30) scale(0.5625)"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B2545"/><stop offset="1" stop-color="#1D4E89"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<rect x="96" y="96" width="154" height="130" rx="14" fill="#FFFFFF"/>
+<rect x="96" y="238" width="154" height="178" rx="14" fill="#38BDF8"/>
+<rect x="262" y="96" width="154" height="198" rx="14" fill="#7DD3FC"/>
+<rect x="262" y="306" width="154" height="110" rx="14" fill="#FFFFFF"/>
+<path d="M256 84V428M90 232H256M256 300H422" stroke="#F59E0B" stroke-width="5" stroke-linecap="round" stroke-dasharray="14 10" fill="none"/>
+<path d="M305 262L339 152L373 262M318 228H360" stroke="#0B2545" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+<text x="370" y="170" font-family="Segoe UI, Arial, sans-serif" font-size="110" font-weight="800" fill="#0B2545">A-Cut</text>
+<text x="372" y="245" font-family="Segoe UI, Arial, sans-serif" font-size="58" font-weight="600" letter-spacing="6" fill="#1D4E89">2D<tspan fill="#F59E0B">PRO</tspan></text>
+<text x="372" y="292" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="500" fill="#475569">Created by Abbas Koroushad</text>
+<text x="372" y="322" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="500" fill="#475569">Instagram &amp; Telegram: <tspan font-weight="700" fill="#1D4E89">@Webxplusx</tspan></text>
+</svg>
