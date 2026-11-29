@@ -14,6 +14,7 @@ export const fa = {
   app: {
     name: 'A-Cut 2Dpro',
     tagline: 'بهینه‌سازی برش دوبعدی ورق',
+    shortTagline: 'بهینه‌ساز برش ورق',
     designer: 'عباس کروشاد',
     designerRole: 'طراحی و توسعه',
     instagram: 'اینستاگرام',

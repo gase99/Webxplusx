@@ -114,7 +114,7 @@ export default function Sidebar({ app, mobileOpen, onCloseMobile, collapsed, onT
         <BrandLogo className="sidebar-logo" title="A-Cut 2Dpro" />
         <div className="sidebar-brand-text">
           <strong dir="ltr">A-Cut 2Dpro</strong>
-          <span>{fa.app.tagline}</span>
+          <span title={fa.app.tagline}>{fa.app.shortTagline}</span>
         </div>
         <button
           type="button"
