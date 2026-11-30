@@ -32,3 +32,7 @@ bot/*.sqlite*
 
 __pycache__/
 *.pyc
+
+# Promo video scratch / Arena workspace
+.arena/
+promo-video/_check/

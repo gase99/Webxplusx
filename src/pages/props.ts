@@ -8,7 +8,7 @@
  */
 import type { AlgorithmSelection, LayoutResult, PackingProgress } from '../algorithm';
 import type { AppTheme } from '../components/ThemeToggle';
-import type { AppTab } from '../components/BottomNav';
+import type { AppTab } from '../components/Sidebar';
 import type { DbError } from '../db/database';
 import type { PackingSettings } from '../storage/packingSettings';
 import type { CutPart } from '../types/part';

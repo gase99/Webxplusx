@@ -194,7 +194,7 @@ export default function UpdateToast() {
       role="alert"
       aria-live="polite"
       className="fixed inset-x-0 z-50 flex justify-center px-4 print:hidden"
-      style={{ bottom: 'calc(var(--bottom-nav-height) + var(--safe-bottom) + 0.75rem)' }}
+      style={{ bottom: 'calc(var(--safe-bottom) + 0.75rem)' }}
     >
       <div className="flex w-full max-w-md items-center gap-3 rounded-2xl bg-slate-900/95 px-4 py-3 text-white shadow-2xl ring-1 ring-white/15 backdrop-blur">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-600 text-white">

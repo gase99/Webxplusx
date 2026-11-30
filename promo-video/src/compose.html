@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Vaz'; src: url(/fonts/vazir.woff2) format('woff2'); font-weight: 100 900; }
+  @font-face { font-family: 'Vaz'; src: url(/fonts/twemoji.woff2) format('woff2'); font-weight: 100 900; unicode-range: U+2600-27BF, U+FE0F, U+1F000-1FAFF; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0B2545; }
+  body.story { width: 1080px; height: 1920px; }
+  #stage { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: 'Vaz', sans-serif; color: #fff; }
+  .layer { position: absolute; inset: 0; opacity: 0; overflow: hidden; }
+  .cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .cam img { display: block; }
+  .bg-navy { background: radial-gradient(120% 120% at 80% 10%, #1D4E89 0%, #0B2545 55%, #071a33 100%); }
+  .bg-soft { background: linear-gradient(160deg, #0f2d55 0%, #0B2545 60%, #08203d 100%); }
+  .grid-bg { position: absolute; inset: 0; background-image: linear-gradient(rgba(56,189,248,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,.06) 1px, transparent 1px); background-size: 64px 64px; }
+
+  /* زیرنویس */
+  #sub { position: absolute; left: 0; right: 0; bottom: 60px; margin: 0 auto; max-width: 1640px; text-align: center; z-index: 50; }
+  #sub span { display: inline-block; direction: rtl; font-size: 46px; font-weight: 700; line-height: 1.55; padding: 10px 34px 14px; border-radius: 18px; background: rgba(7, 22, 44, .78); color: #fff; box-shadow: 0 12px 40px rgba(0,0,0,.35); border: 1px solid rgba(56,189,248,.25); }
+  body.story #sub { bottom: 230px; max-width: 1000px; }
+  body.story #sub span { font-size: 50px; }
+
+  /* لوگوی گوشه */
+  #bug { position: absolute; top: 34px; left: 38px; width: 74px; height: 74px; z-index: 40; opacity: 0; filter: drop-shadow(0 8px 20px rgba(0,0,0,.35)); }
+
+  /* نشانگر و کلیک */
+  #cursor { position: absolute; left: 0; top: 0; width: 34px; height: 34px; z-index: 30; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); }
+  #ripple { position: absolute; left: 0; top: 0; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; border: 5px solid #F59E0B; z-index: 29; opacity: 0; }
+  #keycap { position: absolute; left: 70px; bottom: 210px; z-index: 31; opacity: 0; font: 800 40px 'Vaz'; color: #0B2545; background: #fff; border-radius: 16px; padding: 8px 26px 12px; box-shadow: 0 8px 0 #94a3b8, 0 18px 40px rgba(0,0,0,.35); direction: ltr; }
+
+  .chip { position: absolute; z-index: 32; opacity: 0; white-space: nowrap; font-weight: 800; font-size: 38px; padding: 10px 28px 14px; border-radius: 999px; background: #F59E0B; color: #0B2545; box-shadow: 0 14px 40px rgba(0,0,0,.35); direction: rtl; }
+  .chip.navy { background: #0B2545; color: #fff; border: 2px solid #38BDF8; }
+  .chip.white { background: #fff; color: #0B2545; }
+  .hl { position: absolute; z-index: 28; border: 6px solid #F59E0B; border-radius: 16px; opacity: 0; box-shadow: 0 0 0 9999px rgba(7,22,44,.0); }
+  .dot { position: absolute; z-index: 29; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #F59E0B; box-shadow: 0 0 0 10px rgba(245,158,11,.35); opacity: 0; }
+  svg.leader { position: absolute; inset: 0; z-index: 28; pointer-events: none; }
+
+  /* صحنهٔ ۱ */
+  #s1 img.bg { position: absolute; left: 0; top: 0; width: 1920px; height: 1072px; object-fit: cover; transform-origin: 40% 70%; }
+  #s1 .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7,22,44,.2) 0%, rgba(7,22,44,.55) 55%, rgba(7,22,44,.88) 100%); }
+  .q { position: absolute; right: 120px; font-weight: 900; font-size: 92px; opacity: 0; text-shadow: 0 6px 30px rgba(0,0,0,.6); }
+  .q b { color: #F59E0B; }
+  #q4 { font-size: 64px; color: #fff; background: rgba(220,38,38,.92); padding: 10px 36px 18px; border-radius: 18px; text-shadow: none; }
+
+  /* صحنهٔ ۲ و ۸ */
+  .center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  #logoAnim { width: 430px; height: 430px; top: 430px; overflow: visible; }
+  #brand { position: absolute; left: 0; right: 0; top: 700px; text-align: center; direction: ltr; }
+  #brand .name { font: 900 120px 'Vaz'; letter-spacing: -1px; }
+  #brand .name i { font-style: normal; color: #F59E0B; }
+  #brand .tag { direction: rtl; font: 700 44px 'Vaz'; color: #bae6fd; margin-top: 4px; }
+
+  /* پنجره‌ها و دستگاه‌ها */
+  .window { position: absolute; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 40px 90px rgba(0,0,0,.5); }
+  .window .bar { height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: #e2e8f0; direction: ltr; font: 600 20px 'Vaz'; color: #334155; }
+  .window .bar .d { width: 14px; height: 14px; border-radius: 50%; }
+  .window .url { flex: 1; margin-left: 10px; height: 30px; border-radius: 9px; background: #fff; display: flex; align-items: center; padding: 0 14px; font: 500 18px 'Vaz'; color: #475569; }
+  .window.win .bar { background: #0B2545; color: #fff; justify-content: space-between; }
+  .phone { position: absolute; width: 300px; height: 628px; border-radius: 50px; background: #0f172a; padding: 14px; box-shadow: 0 40px 90px rgba(0,0,0,.55), inset 0 0 0 3px #334155; }
+  .phone .screen { width: 100%; height: 100%; border-radius: 38px; overflow: hidden; background: #fff; }
+  .phone img { width: 100%; display: block; }
+  .dev-label { position: absolute; font: 800 38px 'Vaz'; color: #fff; text-align: center; }
+  #offline { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; padding: 14px 40px 18px; border-radius: 999px; background: #F59E0B; color: #0B2545; font: 900 52px 'Vaz'; opacity: 0; box-shadow: 0 18px 50px rgba(0,0,0,.4); }
+
+  #dxfWin { position: absolute; left: 160px; top: 150px; width: 1600px; height: 770px; border-radius: 18px; background: #0b1220; box-shadow: 0 40px 90px rgba(0,0,0,.55); overflow: hidden; border: 1px solid #1e293b; }
+  #dxfWin .bar { height: 54px; background: #111a2e; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; direction: ltr; font: 600 22px 'Vaz'; color: #cbd5e1; }
+  #dxfWin .legend { display: flex; gap: 22px; font: 700 19px monospace; }
+  #dxfWin svg { position: absolute; left: 40px; top: 80px; width: 1520px; height: 670px; }
+  .paper { position: absolute; background: #fff; box-shadow: 0 40px 90px rgba(0,0,0,.5); }
+
+  #s8 { background: #fff; }
+  #fullLogo { width: 1320px; top: 430px; }
+  #cta { position: absolute; left: 0; right: 0; top: 760px; display: flex; justify-content: center; gap: 30px; direction: rtl; }
+  #cta .pill { font: 900 50px 'Vaz'; padding: 12px 46px 18px; border-radius: 999px; }
+  #cta .free { background: #F59E0B; color: #0B2545; }
+  #cta .url { background: #0B2545; color: #fff; direction: ltr; font-size: 40px; padding-top: 18px; }
+  #slogan { position: absolute; left: 0; right: 0; top: 120px; text-align: center; font: 900 64px 'Vaz'; color: #0B2545; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="/compose.js"></script>
+</body>
+</html>

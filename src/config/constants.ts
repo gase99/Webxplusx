@@ -73,6 +73,7 @@ export const STORAGE_KEYS = {
   deviceId: 'acut_device_id',
   license: 'acut_license',
   limitReached: 'acut_limit_reached',
+  sidebarCollapsed: 'acut_sidebar_collapsed',
 } as const;
 
 /* ------------------------------------------------------------------ */

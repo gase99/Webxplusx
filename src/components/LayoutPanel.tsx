@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { LayoutResult, PackingProgress } from '../algorithm';
-import { calculateCutDimensions, type CutPart } from '../types/part';
-import {
-  BAND_COLOR_PRESETS,
-  SHEET_COLOR_PRESETS,
-  type LayoutSettings,
-} from '../types/project';
+import type { CutPart } from '../types/part';
+import type { LayoutSettings } from '../types/project';
 import { downloadDxf } from '../exportDxf';
+import { consumePendingExport, subscribeExport } from '../lib/exportBus';
 import { logger } from '../lib/logger';
 import { prefersPdfExport } from '../platform';
 import CuttingMap from './CuttingMap';
@@ -17,24 +14,7 @@ import ControlSheet, { PrintPartsList } from './ControlSheet';
 const faNumber = new Intl.NumberFormat('fa-IR');
 const faDecimal = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 });
 
-/** تبدیل ارقام فارسی/عربی به لاتین (هم‌رفتار با جدول ورود اطلاعات) */
-function parseMm(raw: string): number {
-  const normalized = raw
-    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
-    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-    .replace(/[^0-9.]/g, '');
-  const value = parseFloat(normalized);
-  return Number.isFinite(value) ? value : 0;
-}
-
-/** اندازه‌های رایج ورق خام در بازار (طول × عرض — میلی‌متر) */
-const STOCK_PRESETS: { label: string; length: number; width: number }[] = [
-  { label: '۳۶۶۰ × ۱۸۳۰', length: 3660, width: 1830 },
-  { label: '۲۴۴۰ × ۱۲۲۰', length: 2440, width: 1220 },
-  { label: '۲۸۰۰ × ۲۰۷۰', length: 2800, width: 2070 },
-];
-
-export type LayoutPage = 'parts' | 'map' | 'results';
+export type LayoutPage = 'map' | 'results';
 
 /**
  * نمای موتور چیدمان که App می‌سازد و به همهٔ صفحه‌ها می‌دهد؛ به این ترتیب
@@ -65,9 +45,8 @@ interface LayoutPanelProps {
 }
 
 /**
- * پنل صفحه‌های «داشبورد/تنظیمات»، «نقشه و لیبل‌ها» و «خروجی‌ها».
- * منطق محاسبه یک‌جا نگه داشته شده است تا هر سه صفحه همیشه یک نتیجهٔ
- * مشترک را نشان دهند و قانون کسر ضخامت نوار/استریپ فقط در یک نقطه باشد.
+ * پنل صفحه‌های «نقشه و لیبل‌ها» و «خروجی‌ها» (تنظیمات ورق/تیغه/نوار به منوی
+ * کناری منتقل شده است). هر دو صفحه همیشه یک نتیجهٔ مشترک را نشان می‌دهند.
  */
 export default function LayoutPanel({
   page,
@@ -76,27 +55,18 @@ export default function LayoutPanel({
   onSettingsChange,
   engine,
 }: LayoutPanelProps) {
-  const { stockLength, stockWidth, kerf, allowRotation, bandThickness } = settings;
-  const setStockLength = (v: number) => onSettingsChange({ ...settings, stockLength: v });
-  const setStockWidth = (v: number) => onSettingsChange({ ...settings, stockWidth: v });
-  const setKerf = (v: number) => onSettingsChange({ ...settings, kerf: v });
-  const setBandThickness = (v: number) => onSettingsChange({ ...settings, bandThickness: v });
-  const setAllowRotation = (v: boolean) => onSettingsChange({ ...settings, allowRotation: v });
-  const setSheetColor = (v: string) => onSettingsChange({ ...settings, sheetColor: v });
-  const setBandColor = (v: string) => onSettingsChange({ ...settings, bandColor: v });
-
   const {
     result,
     resultParts,
     isStale,
     busy,
-    progress,
     error,
-    warnings,
     canCalculate,
     calculate,
-    cancel,
   } = engine;
+  // تنظیمات و قطعات از منوی کناری/صفحهٔ قطعات تغییر می‌کنند؛ این پنل فقط نمایش و خروجی است
+  void onSettingsChange;
+  void parts;
   const resultRef = useRef<HTMLDivElement | null>(null);
   const isFirstResultRef = useRef(true);
   /** حالت سند چاپی فعال در دسکتاپ: نقشه (همراه فهرست قطعات) یا لیبل */
@@ -111,11 +81,6 @@ export default function LayoutPanel({
   const [showJson, setShowJson] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const validParts = useMemo(
-    () => parts.filter((part) => part.length > 0 && part.width > 0 && part.qty > 0),
-    [parts],
-  );
-
   const handleCalculate = calculate;
 
   useEffect(() => {
@@ -125,7 +90,7 @@ export default function LayoutPanel({
       return;
     }
     if (result && page === 'map') {
-      resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      resultRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     }
   }, [result, page]);
 
@@ -212,234 +177,27 @@ export default function LayoutPanel({
     }
   };
 
-  const effectiveExample = calculateCutDimensions({ length: 400, width: 400, bandLength: 1, bandWidth: 0 }, bandThickness);
+  /**
+   * درخواست‌های «دریافت خروجی» از منوی کناری: همان دکمه‌های همین صفحه اجرا
+   * می‌شوند تا طرح چاپ و منطق خروجی فقط یک‌جا باشد.
+   */
+  const exportActionsRef = useRef({ requestDocument, handleDownloadDxf });
+  exportActionsRef.current = { requestDocument, handleDownloadDxf };
+  useEffect(() => {
+    if (page !== 'results') return;
+    const run = () => {
+      const kind = consumePendingExport();
+      if (!kind || !result || isStale) return;
+      if (kind === 'map' || kind === 'labels') exportActionsRef.current.requestDocument(kind);
+      else if (kind === 'dxf') exportActionsRef.current.handleDownloadDxf();
+      else if (kind === 'json') setShowJson(true);
+    };
+    run();
+    return subscribeExport(run);
+  }, [page, result, isStale]);
 
   return (
     <>
-      {page === 'parts' && (
-        <section className="panel panel-accent p-4 sm:p-6" aria-labelledby="settings-title">
-          <div className="flex flex-wrap items-start gap-3">
-            <div>
-              <span className="badge mb-2">قطعات · تنظیمات ورق</span>
-              <h2 id="settings-title" className="panel-title">
-                تنظیمات ورق، تیغه و نوار/استریپ
-              </h2>
-              <p className="mt-1 max-w-3xl text-[0.98rem] font-semibold text-muted">
-                ابعاد و رنگ ورق، اندازهٔ تیغه و ضخامت نوار/استریپ را اینجا تنظیم کنید. همین مقادیر
-                مبنای محاسبهٔ قطعات و خروجی‌های صفحه‌های بعد هستند.
-              </p>
-            </div>
-            <span className="badge ms-auto">مرحلهٔ ۱ از ۳</span>
-          </div>
-
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <label className="block">
-              <span className="field-label">
-                طول ورق خام
-                <span className="text-subtle text-xs font-bold" dir="ltr">mm</span>
-              </span>
-              <input
-                type="text"
-                inputMode="decimal"
-                dir="ltr"
-                value={stockLength ? String(stockLength) : ''}
-                placeholder="3660"
-                onChange={(e) => setStockLength(parseMm(e.target.value))}
-                onFocus={(e) => e.target.select()}
-                className="field-input"
-              />
-            </label>
-
-            <label className="block">
-              <span className="field-label">
-                عرض ورق خام
-                <span className="text-subtle text-xs font-bold" dir="ltr">mm</span>
-              </span>
-              <input
-                type="text"
-                inputMode="decimal"
-                dir="ltr"
-                value={stockWidth ? String(stockWidth) : ''}
-                placeholder="1830"
-                onChange={(e) => setStockWidth(parseMm(e.target.value))}
-                onFocus={(e) => e.target.select()}
-                className="field-input"
-              />
-            </label>
-
-            <label className="block">
-              <span className="field-label">
-                اندازهٔ تیغه (Blade)
-                <span className="text-subtle text-xs font-bold" dir="ltr">mm</span>
-              </span>
-              <input
-                type="text"
-                inputMode="decimal"
-                dir="ltr"
-                value={String(kerf)}
-                placeholder="4"
-                onChange={(e) => setKerf(parseMm(e.target.value))}
-                onFocus={(e) => e.target.select()}
-                className="field-input"
-              />
-            </label>
-
-            <label className="block">
-              <span className="field-label">
-                ضخامت نوار/استریپ
-                <span className="text-subtle text-xs font-bold" dir="ltr">mm</span>
-              </span>
-              <input
-                type="text"
-                inputMode="decimal"
-                dir="ltr"
-                value={String(bandThickness)}
-                placeholder="0"
-                onChange={(e) => setBandThickness(parseMm(e.target.value))}
-                onFocus={(e) => e.target.select()}
-                className="field-input"
-              />
-            </label>
-          </div>
-
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            <ColorField
-              label="رنگ ورق"
-              hint="پس‌زمینهٔ ورق در نقشه و پیش‌نمایش"
-              value={settings.sheetColor}
-              presets={SHEET_COLOR_PRESETS}
-              onChange={setSheetColor}
-            />
-            <ColorField
-              label="رنگ نوار/استریپ"
-              hint="رنگ لبه‌های نوارخورده در نقشه و لیبل"
-              value={settings.bandColor}
-              presets={BAND_COLOR_PRESETS}
-              onChange={setBandColor}
-            />
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-sm font-extrabold text-muted">اندازه‌های رایج ورق:</span>
-            {STOCK_PRESETS.map((preset) => {
-              const active = stockLength === preset.length && stockWidth === preset.width;
-              return (
-                <button
-                  key={preset.label}
-                  type="button"
-                  onClick={() =>
-                    onSettingsChange({
-                      ...settings,
-                      stockLength: preset.length,
-                      stockWidth: preset.width,
-                    })
-                  }
-                  className={`rounded-xl border-2 px-3 py-1.5 text-sm font-black tabular-nums transition ${
-                    active
-                      ? 'border-cyan-600 bg-cyan-600 text-white dark:border-cyan-300 dark:bg-cyan-400 dark:text-slate-950'
-                      : 'border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] hover:border-cyan-500'
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <label className="mt-4 flex cursor-pointer items-center gap-3 rounded-xl border-2 border-[var(--border)] bg-[var(--surface-2)] px-4 py-3">
-            <input
-              type="checkbox"
-              checked={allowRotation}
-              onChange={(e) => setAllowRotation(e.target.checked)}
-              className="h-6 w-6 accent-cyan-600"
-            />
-            <span>
-              <span className="block text-base font-black text-[var(--text)]">
-                چرخش ۹۰ درجهٔ قطعات مجاز است
-              </span>
-              <span className="block text-sm font-semibold text-muted">
-                اگر رگه/گرین چوب مهم است، این گزینه را خاموش کنید تا همهٔ قطعات هم‌جهت بمانند.
-              </span>
-            </span>
-          </label>
-
-          <div className="info-box mt-4">
-            <p className="text-base font-black">قانون کسر خودکار ضخامت نوار/استریپ</p>
-            <p className="mt-1 text-sm font-semibold leading-7">
-              ضخامت نوار از بعد عمود بر لبهٔ نوارخورده کم می‌شود. مثال با تنظیمات فعلی:
-              قطعهٔ ۴۰۰ میلی‌متری با <b>یک لبهٔ نوار</b> و ضخامت{' '}
-              <b dir="ltr">{faNumber.format(bandThickness)} mm</b> برای برش{' '}
-              <b dir="ltr">{faNumber.format(Math.max(0, effectiveExample.width))} mm</b> در نظر گرفته
-              می‌شود (۴۰۰ − {faNumber.format(bandThickness)}). همین قاعده در نقشه، لیبل، DXF و
-              محاسبهٔ پرت اعمال می‌شود.
-            </p>
-          </div>
-
-          {error && (
-            <p className="mt-4 rounded-xl border-2 border-rose-400/60 bg-rose-500/10 px-4 py-3 text-base font-bold text-rose-700 dark:text-rose-200">
-              ⚠ {error}
-            </p>
-          )}
-
-          {validParts.length === 0 && (
-            <p className="mt-3 text-sm font-semibold text-muted">
-              ابتدا دست‌کم یک قطعه با طول، عرض و تعداد کامل در بخش «ورود قطعات» پایین همین صفحه
-              ثبت کنید.
-            </p>
-          )}
-
-          {warnings.length > 0 && (
-            <ul className="mt-4 space-y-1 rounded-xl border-2 border-amber-400/70 bg-amber-500/12 px-4 py-3 text-sm font-bold text-amber-800 dark:text-amber-200">
-              {warnings.map((warning) => (
-                <li key={warning}>⚠ {warning}</li>
-              ))}
-            </ul>
-          )}
-
-          {busy && (
-            <div className="mt-4 rounded-xl border-2 border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] px-4 py-3">
-              <p className="text-sm font-black text-[var(--text)]">
-                {progress?.message ?? 'در حال محاسبهٔ چیدمان…'}
-                {progress ? ` — ${faNumber.format(Math.round(progress.ratio * 100))}٪` : ''}
-              </p>
-              <div
-                className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-3)]"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round((progress?.ratio ?? 0) * 100)}
-                aria-label="پیشرفت محاسبه"
-              >
-                <div
-                  className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-200"
-                  style={{ width: `${Math.round((progress?.ratio ?? 0) * 100)}%` }}
-                />
-              </div>
-              <button type="button" onClick={cancel} className="btn btn-secondary mt-2 px-3 py-1 text-xs">
-                لغو محاسبه
-              </button>
-            </div>
-          )}
-
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={handleCalculate}
-              disabled={!canCalculate || busy}
-              className="btn btn-success px-6 py-3 text-lg"
-            >
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
-                <path d="M7 4.5v15c0 .8.9 1.3 1.6.9l12-7.5c.6-.4.6-1.4 0-1.8l-12-7.5c-.7-.4-1.6.1-1.6.9Z" />
-              </svg>
-              محاسبه و به‌روزرسانی چیدمان
-            </button>
-            <span className="text-sm font-semibold text-muted">
-              نتیجه در صفحهٔ «نقشه و لیبل‌ها» و «خروجی‌ها» نمایش داده می‌شود.
-            </span>
-          </div>
-        </section>
-      )}
-
       {page === 'map' && (
         <section className="space-y-5" aria-labelledby="drawing-title">
           <div className="panel p-4 sm:p-5">
@@ -486,8 +244,8 @@ export default function LayoutPanel({
               <div className="empty-state mt-4">
                 <p className="text-xl font-black text-[var(--text)]">هنوز چیدمانی محاسبه نشده است</p>
                 <p className="mt-2 text-base font-semibold">
-                  ابتدا در صفحهٔ «داشبورد و تنظیمات» ابعاد ورق و قطعات را وارد کنید، سپس دکمهٔ
-                  «محاسبه» را بزنید.
+                  ابتدا در صفحهٔ «ثبت قطعات» قطعات را وارد و ابعاد ورق را در منوی کناری تنظیم کنید، سپس
+                  دکمهٔ «محاسبهٔ چیدمان» را بزنید.
                 </p>
               </div>
             )}
@@ -629,7 +387,7 @@ export default function LayoutPanel({
               <div className="empty-state mt-4">
                 <p className="text-xl font-black text-[var(--text)]">هنوز خروجی‌ای آماده نیست</p>
                 <p className="mt-2 text-base font-semibold">
-                  ابتدا در صفحهٔ «داشبورد و تنظیمات» قطعات را وارد و «محاسبه» را اجرا کنید.
+                  ابتدا در صفحهٔ «ثبت قطعات» قطعات را وارد و «محاسبهٔ چیدمان» را اجرا کنید.
                 </p>
               </div>
             )}
@@ -801,58 +559,6 @@ export default function LayoutPanel({
 /* ------------------------------------------------------------------ */
 /*  اجزای کوچک                                                         */
 /* ------------------------------------------------------------------ */
-
-function ColorField({
-  label,
-  hint,
-  value,
-  presets,
-  onChange,
-}: {
-  label: string;
-  hint: string;
-  value: string;
-  presets: string[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="panel-soft p-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="field-label mb-0">{label}</span>
-        <span dir="ltr" className="badge font-mono text-xs">
-          {value}
-        </span>
-      </div>
-      <p className="mb-2 text-xs font-semibold text-subtle">{hint}</p>
-      <div className="flex items-center gap-2">
-        <input
-          type="color"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          aria-label={label}
-          className="color-input max-w-24"
-        />
-        <div className="flex flex-wrap gap-1.5">
-          {presets.map((color) => (
-            <button
-              key={color}
-              type="button"
-              onClick={() => onChange(color)}
-              aria-label={`${label}: ${color}`}
-              title={color}
-              className={`h-8 w-8 rounded-lg border-2 transition hover:scale-110 ${
-                value.toLowerCase() === color.toLowerCase()
-                  ? 'border-[var(--text)] ring-2 ring-[var(--accent)]'
-                  : 'border-[var(--border)]'
-              }`}
-              style={{ backgroundColor: color }}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /**
  * سند چاپی نقشهٔ برش: سربرگ خلاصه + نقشه‌ها + فهرست گروه‌بندی‌شدهٔ قطعات

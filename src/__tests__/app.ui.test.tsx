@@ -5,11 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * تست رابط کاربری (بدون مرورگر واقعی):
- *  - هیچ نوار/هدر بالایی وجود ندارد
- *  - پنج زبانهٔ ناوبری پایین با حالت فعال درست کار می‌کنند
+ *  - منوی کناری (Sidebar) با چهار صفحه و حالت فعال درست کار می‌کند
+ *  - تنظیمات ورق/تیغه/نوار و دکمهٔ محاسبه در منوی کناری‌اند
  *  - جابه‌جایی بین صفحه‌ها وضعیت (قطعات وارد‌شده) را از بین نمی‌برد
- *  - دکمهٔ بازگشت (history) از صفحهٔ داخلی به داشبورد برمی‌گردد
- *  - کارت‌های داشبورد به چهار صفحهٔ اصلی می‌روند
+ *  - دکمهٔ بازگشت (history) از صفحهٔ داخلی به صفحهٔ قطعات برمی‌گردد
  */
 
 // IndexedDB در jsdom موجود نیست ⇒ دیتابیس و مهاجرت را خنثی می‌کنیم
@@ -49,13 +48,14 @@ async function mountApp() {
 
 const text = () => container.textContent ?? '';
 
-/** دکمهٔ زبانهٔ ناوبری پایین بر اساس data-tab */
-const tabButton = (tab: string) =>
-  container.querySelector<HTMLButtonElement>(`.bottom-nav-item[data-tab="${tab}"]`);
+/** دکمهٔ صفحه در منوی کناری بر اساس data-tab */
+const tabButton = (tab: string) => container.querySelector<HTMLButtonElement>(`.sidebar [data-tab="${tab}"]`);
+
+const sidebar = () => container.querySelector<HTMLElement>('aside.sidebar');
 
 beforeEach(async () => {
   localStorage.clear();
-  window.history.replaceState(null, '', '#/dashboard');
+  window.history.replaceState(null, '', '#/parts');
   document.documentElement.classList.remove('dark');
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -68,93 +68,91 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('پوستهٔ داشبوردی — نبود هدر و ناوبری پنج‌گانه', () => {
-  it('هیچ هدر/نوار بالایی در DOM نیست و نوار پایین وجود دارد', () => {
-    // نوار بالایی پایدار برنامه (هدر اپ) حذف شده است
-    expect(document.querySelector('header.app-header')).toBeNull();
-    expect(container.querySelector('.app-shell > header')).toBeNull();
-    expect(container.querySelector('main > header')).toBeNull();
-    // عنوان‌های داخل صفحه مجازند، ولی هیچ‌کدام سربرگ سراسری (banner) نیستند
+describe('پوستهٔ سایدباری — منوی کناری و صفحه‌ها', () => {
+  it('منوی کناری با لوگو، چهار صفحه و بدون نوار پایین رندر می‌شود', () => {
+    expect(sidebar()).not.toBeNull();
+    expect(container.querySelector('nav.bottom-nav')).toBeNull();
+    // لوگوی برند جدید
+    expect(sidebar()?.querySelector('svg[aria-label="A-Cut 2Dpro"]')).not.toBeNull();
+    for (const tab of ['parts', 'map', 'results', 'more']) {
+      expect(tabButton(tab)).not.toBeNull();
+    }
+    // هیچ سربرگ سراسری (banner) وجود ندارد
     const banners = Array.from(container.querySelectorAll('header')).filter(
       (element) => element.getAttribute('role') === 'banner',
     );
     expect(banners).toHaveLength(0);
-    const nav = container.querySelector('nav.bottom-nav');
-    expect(nav).not.toBeNull();
-    // نوار پایین پنج زبانه دارد
-    expect(container.querySelectorAll('.bottom-nav-item')).toHaveLength(5);
   });
 
-  it('برنامه با صفحهٔ داشبورد بالا می‌آید و زبانهٔ فعال درست علامت خورده است', () => {
-    expect(text()).toContain('داشبورد');
-    expect(tabButton('dashboard')?.getAttribute('aria-current')).toBe('page');
-    expect(tabButton('parts')?.getAttribute('aria-current')).toBeNull();
+  it('برنامه با صفحهٔ ثبت قطعات بالا می‌آید و صفحهٔ فعال علامت خورده است', () => {
+    expect(tabButton('parts')?.getAttribute('aria-current')).toBe('page');
+    expect(tabButton('map')?.getAttribute('aria-current')).toBeNull();
+    expect(container.querySelector('.app-topbar h1')?.textContent).toBe('ثبت قطعات');
+    // جدول ورود قطعات همان جدول قبلی است
+    expect(container.querySelectorAll('main input[type="text"]').length).toBeGreaterThan(0);
   });
 
-  it('زبانه‌ها ترتیب RTL خود را حفظ می‌کنند (اول: داشبورد، آخر: بیشتر)', () => {
-    const labels = Array.from(container.querySelectorAll('.bottom-nav-label')).map((el) => el.textContent);
-    expect(labels[0]).toBe('داشبورد');
-    expect(labels[4]).toBe('بیشتر');
+  it('پیوند قدیمی داشبورد به صفحهٔ قطعات می‌رود', async () => {
+    act(() => root.unmount());
+    container.remove();
+    window.history.replaceState(null, '', '#/dashboard');
+    await mountApp();
+    expect(tabButton('parts')?.getAttribute('aria-current')).toBe('page');
   });
 
-  it('کارت‌های داشبورد به چهار صفحهٔ اصلی لینک هستند', () => {
-    const titles = Array.from(container.querySelectorAll('h3')).map((el) => el.textContent ?? '');
-    expect(titles.join(' ')).toContain('شروع سریع');
-  });
-
-  it('رفتن به صفحهٔ قطعات، جدول ورود داده را نشان می‌دهد و نتیجه را از بین نمی‌برد', async () => {
-    await act(async () => tabButton('parts')?.click());
-    await flush();
-    expect(container.querySelector('.bottom-nav-item[data-tab="parts"]')?.getAttribute('aria-current')).toBe(
-      'page',
+  it('تنظیمات ورق در منوی کناری است و تغییر آن در نوار عنوان دیده می‌شود', async () => {
+    const preset = Array.from(sidebar()!.querySelectorAll<HTMLButtonElement>('.sb-chip')).find((el) =>
+      el.textContent?.includes('۲۴۴۰'),
     );
-    expect(text()).toContain('ورود قطعات');
-    // دادهٔ نمونه در جدول هست (پیش‌فرض اپ)
-    const inputs = container.querySelectorAll('input[type="text"]');
-    expect(inputs.length).toBeGreaterThan(0);
-
-    // بازگشت به داشبورد و سپس به نقشه — بدون از دست رفتن داده
-    await act(async () => tabButton('dashboard')?.click());
+    expect(preset).toBeTruthy();
+    await act(async () => preset!.click());
     await flush();
+    expect(preset!.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('.app-topbar-stats')?.textContent).toContain('۲۴۴۰×۱۲۲۰');
+  });
+
+  it('جابه‌جایی بین صفحه‌ها داده را از بین نمی‌برد', async () => {
+    const before = container.querySelectorAll('main input[type="text"]').length;
     await act(async () => tabButton('map')?.click());
     await flush();
+    expect(tabButton('map')?.getAttribute('aria-current')).toBe('page');
     expect(text()).toContain('نقشهٔ برش');
+    await act(async () => tabButton('parts')?.click());
+    await flush();
+    expect(container.querySelectorAll('main input[type="text"]').length).toBe(before);
   });
 
-  it('نامهٔ دکمهٔ بازگشت (history) از صفحهٔ داخلی به داشبورد برمی‌گردد', async () => {
+  it('دکمهٔ بازگشت (history) از صفحهٔ داخلی به صفحهٔ قطعات برمی‌گردد', async () => {
     await act(async () => tabButton('results')?.click());
     await flush();
     expect(window.location.hash).toBe('#/results');
     expect(tabButton('results')?.getAttribute('aria-current')).toBe('page');
 
-    // دکمهٔ Back اندروید/مرورگر: رویداد popstate با مسیر داشبورد
     await act(async () => {
-      window.history.replaceState({ tab: 'dashboard' }, '', '#/dashboard');
-      window.dispatchEvent(new PopStateEvent('popstate', { state: { tab: 'dashboard' } }));
+      window.history.replaceState({ tab: 'parts' }, '', '#/parts');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { tab: 'parts' } }));
     });
     await flush();
-    expect(tabButton('dashboard')?.getAttribute('aria-current')).toBe('page');
+    expect(tabButton('parts')?.getAttribute('aria-current')).toBe('page');
   });
 
-  it('صفحهٔ «بیشتر» تنظیمات الگوریتم، ابزارهای تشخیصی و راهنما را دارد', async () => {
+  it('صفحهٔ «راهنما و تنظیمات» تنظیمات الگوریتم، ابزارهای تشخیصی و راهنما را دارد', async () => {
     await act(async () => tabButton('more')?.click());
     await flush();
-    const pageText = text();
-    expect(pageText).toContain('الگوریتم چیدمان');
+    const pageText = container.querySelector('main')?.textContent ?? '';
     expect(pageText).toContain('روش چیدمان را انتخاب کنید');
-    expect(pageText).toContain('گیلوتینی');
-    expect(pageText).toContain('MaxRects');
-    expect(pageText).toContain('Skyline');
-    expect(pageText).toContain('Shelf');
-    expect(pageText).toContain('بهینه‌ساز');
+    for (const name of ['گیلوتینی', 'MaxRects', 'Skyline', 'Shelf', 'بهینه‌ساز']) {
+      expect(pageText).toContain(name);
+    }
     expect(pageText).toContain('گزارش رخدادها');
-    expect(pageText).toContain('راهنما');
+    expect(pageText).toContain('جریان ورود سریع');
   });
 
-  it('انتخاب الگوریتم در localStorage ذخیره می‌شود', async () => {
-    await act(async () => tabButton('more')?.click());
+  it('انتخاب الگوریتم از منوی کناری در localStorage ذخیره می‌شود', async () => {
+    const algoSection = sidebar()!.querySelector<HTMLButtonElement>('[data-section="algo"]');
+    await act(async () => algoSection!.click());
     await flush();
-    const skylineButton = Array.from(container.querySelectorAll('[role="radio"]')).find((el) =>
+    const skylineButton = Array.from(sidebar()!.querySelectorAll('[role="radio"]')).find((el) =>
       el.textContent?.includes('Skyline'),
     );
     expect(skylineButton).toBeTruthy();
@@ -164,22 +162,17 @@ describe('پوستهٔ داشبوردی — نبود هدر و ناوبری پن
     expect(stored.selection.id).toBe('skyline');
   });
 
-  it('محاسبه از داشبورد انجام می‌شود و نتیجه در زبانه‌های نقشه/خروجی می‌ماند', async () => {
-    // دکمهٔ اصلی محاسبه در داشبورد
-    const runButton = Array.from(container.querySelectorAll('button')).find((button) =>
-      /محاسبه/.test(button.textContent ?? ''),
-    );
+  it('محاسبه از منوی کناری انجام می‌شود و نتیجه در صفحه‌های نقشه/خروجی می‌ماند', async () => {
+    const runButton = sidebar()!.querySelector<HTMLButtonElement>('.sidebar-calc-btn');
     expect(runButton).toBeTruthy();
 
-    await act(async () => (runButton as HTMLButtonElement).click());
+    await act(async () => runButton!.click());
     await flush(8);
 
-    // بعد از محاسبه، زبانهٔ نقشه نتیجه دارد و پیام «هنوز محاسبه نشده» نیست
-    await act(async () => tabButton('map')?.click());
-    await flush();
-    expect(text()).not.toContain('هنوز');
+    // بعد از محاسبه به نقشه می‌رود و پیام «هنوز محاسبه نشده» نیست
+    expect(tabButton('map')?.getAttribute('aria-current')).toBe('page');
+    expect(text()).not.toContain('هنوز چیدمانی');
 
-    // رفتن به خروجی‌ها و برگشت به نقشه — نتیجه باید همان بماند
     await act(async () => tabButton('results')?.click());
     await flush();
     const resultsText = text();
@@ -196,5 +189,24 @@ describe('پوستهٔ داشبوردی — نبود هدر و ناوبری پن
     await mountApp();
     expect(tabButton('map')?.getAttribute('aria-current')).toBe('page');
     expect(text()).toContain('نقشهٔ برش');
+  });
+
+  it('منوی کناری جمع می‌شود و وضعیت آن ذخیره می‌شود', async () => {
+    const collapse = sidebar()!.querySelector<HTMLButtonElement>('.sidebar-collapse-btn');
+    await act(async () => collapse!.click());
+    await flush();
+    expect(sidebar()?.classList.contains('is-collapsed')).toBe(true);
+    expect(localStorage.getItem('acut_sidebar_collapsed')).toBe('1');
+  });
+
+  it('کشوی موبایل با دکمهٔ منو باز و با پس‌زمینه بسته می‌شود', async () => {
+    const menu = container.querySelector<HTMLButtonElement>('.app-topbar-menu');
+    await act(async () => menu!.click());
+    await flush();
+    expect(sidebar()?.classList.contains('is-open')).toBe(true);
+    const scrim = container.querySelector<HTMLElement>('.sidebar-scrim');
+    await act(async () => scrim!.click());
+    await flush();
+    expect(sidebar()?.classList.contains('is-open')).toBe(false);
   });
 });

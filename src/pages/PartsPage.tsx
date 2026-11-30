@@ -1,7 +1,6 @@
 import { useDeferredValue, useMemo } from 'react';
 import DataEntryTable from '../components/DataEntryTable';
 import ErrorBoundary from '../components/ErrorBoundary';
-import LayoutPanel from '../components/LayoutPanel';
 import PartPreview from '../components/PartPreview';
 import {
   BandIcon,
@@ -9,20 +8,19 @@ import {
   GrooveIcon,
 } from '../components/icons';
 import { isEmptyPart, isValidPart } from '../types/part';
-import { fa } from '../i18n/fa';
 import type { PageProps } from './props';
 
 const faNumber = new Intl.NumberFormat('fa-IR');
 const faDecimal = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 });
 
 /**
- * A-Cut 2Dpro — صفحهٔ «قطعات»
- * ===========================
- * تنظیمات ورق/تیغه/نوار + جدول ورود قطعات + پیش‌نمایش لبه‌ها + راهنمای علائم.
- * (همهٔ محتوای صفحهٔ داشبورد قبلی به این صفحه منتقل شده است.)
+ * A-Cut 2Dpro — صفحهٔ «ثبت قطعات»
+ * ===============================
+ * جدول ورود قطعات (بدون تغییر) + پیش‌نمایش لبه‌ها + راهنمای علائم.
+ * تنظیمات ورق/تیغه/نوار و دکمهٔ محاسبه به منوی کناری منتقل شده‌اند.
  */
 export default function PartsPage({ app }: PageProps) {
-  const { rows, setRows, activeId, setActiveId, settings, setSettings, layoutState, engine } = app;
+  const { rows, setRows, activeId, setActiveId, settings, layoutState, engine } = app;
   /**
    * عملکرد: تایپ در جدول نباید رندر پیش‌نمایش/شمارش را در هر کلید سنگین کند.
    * `useDeferredValue` بخش‌های غیرفوری (پیش‌نمایش و شمارش ناقص‌ها) را یک قدم
@@ -40,20 +38,19 @@ export default function PartsPage({ app }: PageProps) {
 
   return (
     <div className="space-y-4">
-      <header className="space-y-1 px-1">
-        <span className="badge">{fa.nav.parts}</span>
-        <h2 className="section-title">{fa.parts.title}</h2>
-        <p className="text-sm font-semibold leading-7 text-muted">{fa.parts.subtitle}</p>
-      </header>
+      {engine.error && (
+        <p className="rounded-xl border-2 border-rose-400/60 bg-rose-500/10 px-4 py-3 text-sm font-bold text-rose-700 dark:text-rose-200">
+          ⚠ {engine.error}
+        </p>
+      )}
 
-      {/* تنظیمات ورق، تیغه و نوار (همراه دکمهٔ محاسبه) */}
-      <LayoutPanel
-        page="parts"
-        parts={rows}
-        settings={settings}
-        onSettingsChange={setSettings}
-        engine={engine}
-      />
+      {engine.warnings.length > 0 && (
+        <ul className="space-y-1 rounded-xl border-2 border-amber-400/70 bg-amber-500/12 px-4 py-3 text-sm font-bold text-amber-800 dark:text-amber-200">
+          {engine.warnings.map((warning) => (
+            <li key={warning}>⚠ {warning}</li>
+          ))}
+        </ul>
+      )}
 
       {incomplete > 0 && (
         <p className="rounded-xl border-2 border-amber-400/70 bg-amber-500/12 px-4 py-3 text-sm font-bold text-amber-800 dark:text-amber-200">
@@ -62,37 +59,7 @@ export default function PartsPage({ app }: PageProps) {
       )}
 
       {/* جدول ورود قطعات */}
-      <section className="space-y-3" aria-labelledby="parts-entry-title">
-        <div className="flex flex-wrap items-end gap-2 px-1">
-          <div>
-            <span className="badge mb-2">بخش قطعات</span>
-            <h3 id="parts-entry-title" className="panel-title">
-              ورود قطعات
-            </h3>
-          </div>
-          <p className="ms-auto max-w-2xl text-sm font-semibold leading-7 text-muted">
-            نام، طول، عرض و تعداد را وارد کنید؛ ستون‌های نوار، فارسی و شیار مقدار ۰/۱/۲ می‌گیرند.
-            با Enter از هر فیلد به فیلد بعد و از «تعداد» به ردیف جدید می‌روید.
-          </p>
-        </div>
-
-        {/* راهنمای ناوبری کیبورد */}
-        <section className="panel flex flex-wrap items-center gap-x-2 gap-y-2 px-4 py-3">
-          <span className="text-base font-extrabold text-[var(--text)]">⌨️ جریان ورود سریع:</span>
-          <FlowChip label="نام قطعه" first />
-          <EnterKey />
-          <FlowChip label="طول" />
-          <EnterKey />
-          <FlowChip label="عرض" />
-          <EnterKey />
-          <FlowChip label="تعداد" />
-          <EnterKey />
-          <FlowChip label="ردیف جدید ✓" highlight />
-          <span className="ms-auto text-sm font-semibold text-muted">
-            جهت‌نمای <Kbd>↑</Kbd> <Kbd>↓</Kbd> بین ردیف‌ها حرکت می‌کند — ارقام فارسی هم پذیرفته می‌شوند.
-          </span>
-        </section>
-
+      <section className="space-y-3" aria-label="ورود قطعات">
         <ErrorBoundary label="جدول ورود قطعات">
           <DataEntryTable
             rows={rows}
@@ -181,46 +148,5 @@ export default function PartsPage({ app }: PageProps) {
         </p>
       )}
     </div>
-  );
-}
-
-function Kbd({ children }: { children: React.ReactNode }) {
-  return (
-    <kbd className="rounded-md border-2 border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 font-sans text-xs font-black text-[var(--text)]">
-      {children}
-    </kbd>
-  );
-}
-
-function EnterKey() {
-  return (
-    <span className="inline-flex items-center gap-1 text-subtle" aria-hidden="true">
-      <Kbd>Enter ↵</Kbd>
-      <span className="text-base leading-none">←</span>
-    </span>
-  );
-}
-
-function FlowChip({
-  label,
-  highlight = false,
-  first = false,
-}: {
-  label: string;
-  highlight?: boolean;
-  first?: boolean;
-}) {
-  return (
-    <span
-      className={`rounded-lg border-2 px-2.5 py-1 text-sm font-black ${
-        highlight
-          ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
-          : first
-            ? 'border-sky-500/60 bg-sky-500/15 text-sky-800 dark:text-sky-200'
-            : 'border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]'
-      }`}
-    >
-      {label}
-    </span>
   );
 }
