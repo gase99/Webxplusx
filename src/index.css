@@ -1993,3 +1993,210 @@ html[data-pdf-capture] .print-portal .control-sheet-materials .grid {
     font-size: 11pt !important;
   }
 }
+
+/* ================================================================== */
+/*  تراکم و تایپوگرافی موبایل (اندروید/گوشی) — فقط زیر ۶۴۰px           */
+/*  ---------------------------------------------------------------   */
+/*  • همه‌چیز «افزایشی» است: هیچ قاعدهٔ دسکتاپ/تبلت تغییر نکرده و این  */
+/*    بلوک بالای ۶۴۰px (تبلت/دسکتاپ) و در چاپ/PDF اعمال نمی‌شود.      */
+/*  • بخش‌های محافظت‌شده دست‌نخورده‌اند:                                */
+/*      – کل صفحهٔ «ثبت قطعات» (جدول، پیش‌نمایش و راهنما)               */
+/*        ← محدودهٔ `.app-content:not([data-page='parts'])`              */
+/*      – نقشهٔ برش و کنترل‌هایش، پیش‌نمایش لیبل‌ها و برگهٔ کنترل        */
+/*        ← استثنای `:not(:where(.cutting-map, .label-sheet,             */
+/*           .control-sheet) *)`                                         */
+/*      – فرم ورق/تیغه و «اندازه‌های رایج» داخل منوی کناری (sb-*)       */
+/*  • قواعد Tailwind v4 در @layer utilities هستند و این قواعد بدون‌لایه؛ */
+/*    پس بدون !important بر آن‌ها غلبه می‌کنند.                         */
+/* ================================================================== */
+@media screen and (max-width: 639.98px) {
+  :root {
+    /* مقیاس تایپوگرافی موبایل */
+    --m-section: 1rem;          /* ۱۶px — عنوان بخش/پنل */
+    --m-card-title: 0.9rem;     /* ~۱۴٫۵px — عنوان کارت */
+    --m-body: 0.8125rem;        /* ۱۳px — متن اصلی */
+    --m-body-lg: 0.875rem;      /* ۱۴px — متن پررنگ‌تر/دکمه */
+    --m-secondary: 0.7rem;      /* ~۱۱px — متن ثانویه/برچسب کوچک */
+    --m-stat: 1.25rem;          /* ۲۰px — اعداد آماری */
+    /* ابعاد */
+    --m-gap: 0.625rem;
+    --m-pad: 0.875rem;
+    --m-radius: 1rem;
+    --m-radius-sm: 0.75rem;
+    --m-touch: 2.5rem;          /* ۴۰px — حداقل ارتفاع دکمه */
+  }
+
+  /* ---------- پوسته ----------
+     نوار عنوان و فاصلهٔ کناری محتوا عمداً دست‌نخورده‌اند: عنوان ۱۹٫۲px در
+     محدودهٔ ۱۸–۲۰ است و تغییر عرض محتوا، نقشهٔ برش/لیبل/برگهٔ کنترل را
+     (هرچند اندک) تغییر مقیاس می‌داد. */
+  .notice-toast {
+    padding: 0.35rem 0.9rem;
+    font-size: 0.8rem;
+  }
+
+  /* ---------- متن پایه (به ارث می‌رسد) ---------- */
+  .app-content:not([data-page='parts']) {
+    font-size: var(--m-body-lg);
+    line-height: 1.6;
+  }
+  /* بخش‌های محافظت‌شده اندازهٔ ارثی قبلی را نگه می‌دارند */
+  .app-content :where(.cutting-map, .label-sheet, .control-sheet) {
+    font-size: 17px;
+    line-height: 1.65;
+  }
+
+  /* ---------- عنوان‌ها ---------- */
+  .app-content:not([data-page='parts']) .panel-title:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    font-size: var(--m-section);
+    letter-spacing: -0.01em;
+    line-height: 1.4;
+  }
+  .app-content:not([data-page='parts']) :is(.text-xl, .text-2xl):not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    font-size: 1.0625rem;
+    line-height: 1.45;
+  }
+  .app-content:not([data-page='parts']) .text-lg:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .app-content:not([data-page='parts']) .text-base:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    font-size: var(--m-card-title);
+    line-height: 1.55;
+  }
+  .app-content:not([data-page='parts']) .text-sm:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    font-size: var(--m-body);
+    line-height: 1.6;
+  }
+  .app-content:not([data-page='parts']) .leading-7:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    line-height: 1.75;
+  }
+  .app-content:not([data-page='parts']) .leading-6:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    line-height: 1.65;
+  }
+
+  /* ---------- پنل‌ها و کارت‌ها ---------- */
+  .app-content:not([data-page='parts']) .panel:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    border-radius: var(--m-radius);
+    box-shadow: 0 14px 32px -26px rgb(15 23 42 / 0.5);
+  }
+  /* پنل‌هایی که بخش محافظت‌شده دارند فاصلهٔ داخلی قبلی را نگه می‌دارند تا عرض
+     نقشه/لیبل/برگهٔ کنترل عیناً همان بماند (بدون پشتیبانی :has کل قاعده نادیده
+     گرفته می‌شود = همان حالت قبلی) */
+  .app-content:not([data-page='parts']) .panel.p-4:not(:has(.cutting-map, .label-sheet, .control-sheet)):not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    padding: var(--m-pad);
+  }
+  .app-content:not([data-page='parts']) .panel-soft:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    border-radius: var(--m-radius-sm);
+  }
+  .app-content:not([data-page='parts']) .panel-soft.p-3:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    padding: 0.65rem;
+  }
+  .app-content:not([data-page='parts']) .panel-accent:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent),
+      0 14px 32px -26px rgb(15 23 42 / 0.5);
+  }
+
+  .app-content:not([data-page='parts']) .stat-card {
+    border-radius: var(--m-radius-sm);
+    padding: 0.6rem 0.75rem;
+  }
+  .app-content:not([data-page='parts']) .stat-label {
+    font-size: 0.75rem;
+  }
+  .app-content:not([data-page='parts']) .stat-value {
+    margin-top: 0.1rem;
+    font-size: var(--m-stat);
+    line-height: 1.3;
+  }
+  .app-content:not([data-page='parts']) .stat-hint {
+    font-size: var(--m-secondary);
+    line-height: 1.5;
+  }
+
+  .app-content:not([data-page='parts']) .badge:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    gap: 0.3rem;
+    padding: 0.1rem 0.55rem;
+    font-size: var(--m-secondary);
+  }
+
+  .app-content:not([data-page='parts']) .info-box:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    border-radius: var(--m-radius-sm);
+    padding: 0.65rem 0.8rem;
+  }
+  .app-content:not([data-page='parts']) .empty-state:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    border-radius: var(--m-radius);
+    padding: 1.75rem 0.9rem;
+  }
+
+  /* ---------- دکمه‌ها و کنترل‌ها ---------- */
+  .app-content:not([data-page='parts']) .btn:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    min-height: var(--m-touch);
+    gap: 0.45rem;
+    border-radius: var(--m-radius-sm);
+    padding: 0.5rem 0.95rem;
+    font-size: var(--m-body-lg);
+  }
+  /* دکمه‌های فشردهٔ عمدی (مثل «پاک‌کردن لاگ») کوچک‌تر، ولی نه کمتر از ۳۲px */
+  .app-content:not([data-page='parts']) .btn.text-xs:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    min-height: 2rem;           /* ۳۲px — هنوز قابل لمس */
+    padding: 0.3rem 0.8rem;
+    font-size: 0.75rem;
+  }
+  .app-content:not([data-page='parts']) .btn-primary:not(:where(.cutting-map, .label-sheet, .control-sheet) *),
+  .app-content:not([data-page='parts']) .btn-success:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    box-shadow: 0 10px 20px -14px color-mix(in srgb, var(--accent) 80%, transparent);
+  }
+
+  .app-content:not([data-page='parts']) .field-label:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    margin-bottom: 0.3rem;
+    font-size: 0.8rem;
+  }
+  .app-content:not([data-page='parts']) :is(.field-input, .field-select):not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    border-radius: var(--m-radius-sm);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9rem;
+  }
+  .app-content:not([data-page='parts']) .color-input:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    height: 2.5rem;
+    border-radius: var(--m-radius-sm);
+  }
+  .app-content:not([data-page='parts']) .theme-toggle {
+    width: var(--m-touch);
+    height: var(--m-touch);
+    border-radius: var(--m-radius-sm);
+  }
+
+  /* ---------- فاصله‌گذاری عمودی ---------- */
+  .app-content:not([data-page='parts']) .space-y-5:not(:where(.cutting-map, .label-sheet, .control-sheet) *) > :not(:last-child) {
+    margin-block-end: 0.875rem;
+  }
+  .app-content:not([data-page='parts']) .space-y-4:not(:where(.cutting-map, .label-sheet, .control-sheet) *) > :not(:last-child) {
+    margin-block-end: 0.75rem;
+  }
+  .app-content:not([data-page='parts']) .gap-3:not(:where(.cutting-map, .label-sheet, .control-sheet) *) {
+    gap: var(--m-gap);
+  }
+
+  /* ---------- صفحهٔ قفل (کارت فعال‌سازی) ---------- */
+  .lock-card {
+    border-radius: 1.15rem;
+    padding: 1.25rem 1rem;
+  }
+  .lock-icon {
+    font-size: 2.25rem;
+  }
+  .lock-title {
+    font-size: 1.125rem;
+  }
+  .lock-text {
+    font-size: var(--m-body);
+    line-height: 1.8;
+  }
+  .lock-telegram,
+  .lock-activate {
+    padding: 0.65rem 1rem;
+    font-size: var(--m-body-lg);
+  }
+}

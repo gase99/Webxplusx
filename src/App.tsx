@@ -676,7 +676,8 @@ export default function App() {
           </ul>
         </div>
 
-        <main id="main-content" className="app-content">
+        {/* data-page: قلاب CSS برای فشرده‌سازی فقط-موبایل (صفحهٔ «ثبت قطعات» محافظت‌شده است) */}
+        <main id="main-content" className="app-content" data-page={tab}>
           <ErrorBoundary label={activeTab.label}>
             {tab === 'parts' && <PartsPage app={controller} />}
             {tab === 'map' && <MapPage app={controller} />}
