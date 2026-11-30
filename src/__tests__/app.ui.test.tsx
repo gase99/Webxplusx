@@ -111,6 +111,17 @@ describe('پوستهٔ سایدباری — منوی کناری و صفحه‌ه
     expect(container.querySelector('.app-topbar-stats')?.textContent).toContain('۲۴۴۰×۱۲۲۰');
   });
 
+  it('ناحیهٔ محتوا صفحهٔ فعال را در data-page اعلام می‌کند (قلاب CSS فشرده‌سازی موبایل)', async () => {
+    const main = () => container.querySelector<HTMLElement>('main#main-content');
+    // صفحهٔ «ثبت قطعات» محافظت‌شده است و CSS موبایل آن را با همین مقدار مستثنا می‌کند
+    expect(main()?.dataset.page).toBe('parts');
+    for (const tab of ['map', 'results', 'more', 'parts']) {
+      await act(async () => tabButton(tab)?.click());
+      await flush();
+      expect(main()?.dataset.page).toBe(tab);
+    }
+  });
+
   it('جابه‌جایی بین صفحه‌ها داده را از بین نمی‌برد', async () => {
     const before = container.querySelectorAll('main input[type="text"]').length;
     await act(async () => tabButton('map')?.click());
