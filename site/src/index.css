@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+
+  --color-navy-950: #060f1f;
+  --color-navy-900: #0b2545;
+  --color-navy-800: #10315c;
+  --color-navy-700: #16407a;
+  --color-brand-600: #0284c7;
+  --color-brand-500: #0ea5e9;
+  --color-brand-400: #38bdf8;
+  --color-telegram: #229ed9;
+  --color-telegram-dark: #1b86bd;
+
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-float-slow: float 10s ease-in-out infinite;
+  --animate-fade-up: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(26px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 158, 217, 0.45); }
+  50% { box-shadow: 0 0 0 12px rgba(34, 158, 217, 0); }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #f6f9fc;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(14, 165, 233, 0.25);
+}
+
+/* اسکرول‌بار ظریف */
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: #eef4fa; }
+::-webkit-scrollbar-thumb { background: #b9d2e8; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #8fb4d6; }
+
+/* شبکهٔ نقطه‌ای پس‌زمینهٔ بخش تیره */
+.bg-grid-dark {
+  background-image:
+    linear-gradient(rgba(148, 197, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 197, 255, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* شبکهٔ نقطه‌ای پس‌زمینهٔ بخش روشن */
+.bg-grid-light {
+  background-image:
+    linear-gradient(rgba(11, 37, 69, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(11, 37, 69, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* ظاهر شدن تدریجی هنگام اسکرول */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* آکاردئون سوالات متداول */
+.faq-answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.faq-answer.open {
+  grid-template-rows: 1fr;
+}
+.faq-answer > div {
+  overflow: hidden;
+}
+
+/* قاب مرورگر برای اسکرین‌شات‌ها */
+.browser-frame {
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 30px 80px -20px rgba(6, 15, 31, 0.45), 0 0 0 1px rgba(148, 197, 255, 0.14);
+}
+.browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, #132c4f, #0d2240);
+}
+.browser-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+}
+.browser-url {
+  margin-inline-start: 10px;
+  flex: 1;
+  font-size: 11px;
+  color: #9fc3e8;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 4px 10px;
+  direction: ltr;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
